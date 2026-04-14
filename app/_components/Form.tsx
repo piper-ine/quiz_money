@@ -1,12 +1,10 @@
-﻿"use client";
-
-import { useState, useTransition } from "react";
+﻿import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-export default function Form() {
+export default function Form({ onNewItem }: { onNewItem: (item: { id: number; text: string }) => void }) {
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
+  const [isPending, setIsPending] = useState(false);
   const router = useRouter();
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -19,6 +17,7 @@ export default function Form() {
       return;
     }
 
+    setIsPending(true);
     const response = await fetch("/api/quiz", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -28,17 +27,18 @@ export default function Form() {
     if (!response.ok) {
       const payload = await response.json();
       setError(payload?.error || "Ошибка при добавлении данных.");
+      setIsPending(false);
       return;
     }
 
+    const newItem = await response.json();
+    onNewItem(newItem);
     setValue("");
-    startTransition(() => {
-      router.refresh();
-    });
+    setIsPending(false);
   };
 
   return (
-    <div className="flex items-center justify-center px-4 py-10">
+    <div className="flex items-center justify-center px-4 py-10 w-full">
       <form
         onSubmit={handleSubmit}
         className="
@@ -84,7 +84,9 @@ export default function Form() {
           "
         />
 
-        {error ? <p className="mt-3 text-sm text-red-300">{error}</p> : null}
+        <div className="h-6 mt-3">
+          {error && <p className="text-sm text-red-300">{error}</p>}
+        </div>
 
         <button
           type="submit"

@@ -1,17 +1,31 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Form from "./_components/Form";
-import AnswerCard from "./_components/AnswerCard";
-export default async function page() {
-  const response = await fetch(process.env.NEXT_PUBLIC_API_URL + "/quiz", {
-    method: "GET",
-    headers: {
-      "Content-Type": "application/json",
-    },
-  });
-  const data = await response.json();
-  console.log("Fetched data:", data);
+import RandomCards from "./_components/RandomCards";
+
+type Item = { id: number; text: string };
+
+export default function Page() {
+  const [data, setData] = useState<Item[]>([]);
+
+  useEffect(() => {
+    fetch(`${process.env.NEXT_PUBLIC_API_URL}/quiz`)
+      .then(res => res.json())
+      .then(setData);
+  }, []);
+
+  const addNewItem = (newItem: Item) => {
+    setData(prev => [...prev, newItem]);
+  };
+
   return (
-    <div className="min-h-screen flex items-center justify-center px-4">
-      <Form />
+    <div className="relative w-screen h-screen overflow-hidden">
+      <RandomCards data={data} />
+
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10">
+        <Form onNewItem={addNewItem} />
+      </div>
     </div>
-  )
+  );
 }
